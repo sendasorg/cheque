@@ -236,6 +236,11 @@ exec ${realGit} "$@"
   assert.match(custom, new RegExp(`/v${PACKAGE_VERSION.replaceAll('.', '\\.')}-ref-[0-9a-f]{12}$`), 'CHEQUE_REF never fills the pinned cache');
   assert.deepEqual(readFileSync(clones, 'utf8').trim().split('\n'), [`v${PACKAGE_VERSION}`, 'release/next']);
   assert.throws(() => run({ CHEQUE_REF: 'release/old', FAKE_VERSION: '0.0.1' }), /is not available/, 'CHEQUE_REF still has to be the pinned version');
+  // An attached checkout or $CHEQUE_HOME of the pinned version may be another ref.
+  write(join(parent, 'cheque'), 'plugins/cheque/.claude-plugin/plugin.json', JSON.stringify({ version: PACKAGE_VERSION }));
+  write(join(parent, 'cheque'), 'plugins/cheque/skills/deliver/SKILL.md', 'deliver\n');
+  assert.equal(run({ CHEQUE_REF: 'release/next', CHEQUE_HOME: join(parent, 'cheque') }), custom, 'CHEQUE_REF skips other checkouts');
+  assert.equal(run({}), `${parent}/app/../cheque`, 'without CHEQUE_REF the attached checkout is used');
 });
 
 test('generated README names a command the helper accepts', () => {

@@ -18,15 +18,18 @@ over to its entry point.
    # counts only if it is cheque {{version}}: an attached repository may be on
    # another branch. An entry pinned to a custom ref looks only in that ref's
    # own cache, since another checkout of the same version may be another ref.
-   # CHEQUE_REF clones another ref of the same version into a cache of its own.
+   # CHEQUE_REF picks another ref of the same version: like a custom ref, it
+   # uses only a cache of its own and skips the other checkouts.
    ok() { [ -n "$1" ] && [ -f "$1/plugins/cheque/skills/deliver/SKILL.md" ] && [ "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$1/plugins/cheque/.claude-plugin/plugin.json" 2>/dev/null)" = '{{version}}' ]; }
    r='{{ref}}'
    c="$HOME/.cache/cheque/{{cache}}"
+   set -- {{candidates}}
    if [ -n "${CHEQUE_REF:-}" ]; then
      r="$CHEQUE_REF"
      c="$c-ref-$(printf '%s' "$r" | git hash-object --stdin | cut -c1-12)"
+     set -- "$c"
    fi
-   for d in {{candidates}}; do
+   for d; do
      ok "$d" && break
      d=
    done
