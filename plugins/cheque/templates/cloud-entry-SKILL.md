@@ -55,6 +55,8 @@ over to its entry point.
    Cloud sessions authenticate GitHub only for the repositories attached to
    the session, so attach {{repo_url}} as an additional repository so the
    clone can authenticate, or use an environment setup script that checks out
-   {{ref}} at `$HOME/.cache/cheque/{{cache}}`.
+   {{ref}} at `$HOME/.cache/cheque/{{cache}}`. With `CHEQUE_REF` set, check
+   out that ref instead, at the path the error names (the cache path with a
+   `-ref-` suffix).
 3. Read `$CHEQUE_HOME/plugins/cheque/skills/deliver/SKILL.md` and follow it. Its
    helper is `node $CHEQUE_HOME/plugins/cheque/bin/cheque`.
