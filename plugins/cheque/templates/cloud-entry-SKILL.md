@@ -18,20 +18,26 @@ over to its entry point.
    # counts only if it is cheque {{version}}: an attached repository may be on
    # another branch. An entry pinned to a custom ref looks only in that ref's
    # own cache, since another checkout of the same version may be another ref.
+   # CHEQUE_REF clones another ref of the same version into a cache of its own.
    ok() { [ -n "$1" ] && [ -f "$1/plugins/cheque/skills/deliver/SKILL.md" ] && [ "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$1/plugins/cheque/.claude-plugin/plugin.json" 2>/dev/null)" = '{{version}}' ]; }
+   r='{{ref}}'
+   c="$HOME/.cache/cheque/{{cache}}"
+   if [ -n "${CHEQUE_REF:-}" ]; then
+     r="$CHEQUE_REF"
+     c="$c-ref-$(printf '%s' "$r" | git hash-object --stdin | cut -c1-12)"
+   fi
    for d in {{candidates}}; do
      ok "$d" && break
      d=
    done
-   CHEQUE_HOME="${d:-$HOME/.cache/cheque/{{cache}}}"
+   CHEQUE_HOME="${d:-$c}"
    # Here CHEQUE_HOME is the cache unless a checkout passed. A cache that fails
    # the check is partial or stale: clone beside it, and only once the clone
    # passes, move the old cache aside (kept, never deleted) and promote it.
    if ! ok "$CHEQUE_HOME"; then
-     c="$HOME/.cache/cheque/{{cache}}"
      t="$c.new.$$"
      mkdir -p "${c%/*}" && rm -rf "$t"
-     if git clone --depth 1 --branch '{{ref}}' {{repo_url}} "$t" && ok "$t"; then
+     if git clone --depth 1 --branch "$r" {{repo_url}} "$t" && ok "$t"; then
        if [ -e "$c" ]; then mv "$c" "$c.old.$(date +%s).$$"; fi
        mv "$t" "$c"
      else

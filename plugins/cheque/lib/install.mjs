@@ -31,7 +31,7 @@ function plan({ cloudEntry, version, ref }) {
   // Where the cloud entry looks for a checkout. The manifest check cannot tell
   // refs of the same version apart, so a custom ref skips the attached
   // repository and $CHEQUE_HOME and uses only its own cache.
-  const candidates = [...(ref ? [] : ['"$CHEQUE_HOME"', '"$(git rev-parse --show-toplevel)/../cheque"']), `"$HOME/.cache/cheque/${cache}"`].join(' ');
+  const candidates = [...(ref ? [] : ['"$CHEQUE_HOME"', '"$(git rev-parse --show-toplevel)/../cheque"']), '"$c"'].join(' ');
   const vars = { version, ref: ref || `v${version}`, cache, candidates, repo_url: 'https://github.com/sendasorg/cheque' };
   const items = [
     { path: '.cheque/config.yaml', kind: 'seed', content: template('config.yaml') },

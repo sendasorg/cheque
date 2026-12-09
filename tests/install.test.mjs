@@ -131,7 +131,7 @@ test('install refuses a ref that is not plain git ref characters', () => {
   const repo = tempRepo();
   install(repo, { cloudEntry: true, ref: 'release/0.2+build.1' });
   const entry = read(repo, '.claude/skills/cheque/SKILL.md');
-  assert.match(entry, /--branch 'release\/0\.2\+build\.1' /);
+  assert.match(entry, /r='release\/0\.2\+build\.1'/);
   const cacheOf = (ref) => {
     const r = tempRepo();
     install(r, { cloudEntry: true, ref });
@@ -148,7 +148,7 @@ test('a release tag recorded by an earlier install follows the package version',
   const manifest = JSON.parse(read(repo, '.cheque/managed.json'));
   write(repo, '.cheque/managed.json', JSON.stringify({ ...manifest, ref: 'v0.1.0' }, null, 2) + '\n');
   install(repo);
-  assert.match(read(repo, '.claude/skills/cheque/SKILL.md'), new RegExp(`--branch 'v${PACKAGE_VERSION.replaceAll('.', '\\.')}' `));
+  assert.match(read(repo, '.claude/skills/cheque/SKILL.md'), new RegExp(`r='v${PACKAGE_VERSION.replaceAll('.', '\\.')}'`));
   assert.equal(JSON.parse(read(repo, '.cheque/managed.json')).ref, null);
   install(repo, { ref: 'main' });
   install(repo);
@@ -205,12 +205,37 @@ test('cloud entry setup fails when the pinned version is not available', () => {
   assert.throws(() => execFileSync('bash', ['-c', snippet], { cwd: repo, env: { PATH: `${bin}:${process.env.PATH}`, HOME: join(parent, 'home') }, stdio: 'pipe' }), /is not available/);
 });
 
-test('cloud entry clones only the pinned ref', () => {
-  const repo = tempRepo();
+test('cloud entry clones the pinned ref, or CHEQUE_REF into a cache of its own', () => {
+  const parent = realpathSync(tempDir('cheque-cloud-'));
+  const repo = join(parent, 'app');
+  mkdirSync(repo);
+  git(repo, 'init', '-q', '-b', 'main');
   install(repo, { cloudEntry: true });
-  const entry = read(repo, '.claude/skills/cheque/SKILL.md');
-  assert.doesNotMatch(entry, /CHEQUE_REF/);
-  assert.match(entry, new RegExp(`git clone --depth 1 --branch 'v${PACKAGE_VERSION.replaceAll('.', '\\.')}' `));
+  const snippet = read(repo, '.claude/skills/cheque/SKILL.md').match(/```sh\n([\s\S]*?)```/)[1];
+  const home = join(parent, 'home');
+  // A git whose clone records the branch it was asked for and writes a
+  // checkout declaring the version in $FAKE_VERSION.
+  const bin = join(parent, 'bin');
+  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  write(bin, 'git', `#!/bin/sh
+if [ "$1" = clone ]; then
+  for a; do [ "$prev" = --branch ] && echo "$a" >> "$CLONES"; prev="$a"; dest="$a"; done
+  mkdir -p "$dest/plugins/cheque/.claude-plugin" "$dest/plugins/cheque/skills/deliver"
+  printf '{"version": "%s"}' "$FAKE_VERSION" > "$dest/plugins/cheque/.claude-plugin/plugin.json"
+  echo deliver > "$dest/plugins/cheque/skills/deliver/SKILL.md"
+  exit 0
+fi
+exec ${realGit} "$@"
+`);
+  execFileSync('chmod', ['+x', join(bin, 'git')]);
+  const clones = join(parent, 'clones');
+  const run = (extra) => execFileSync('bash', ['-c', `set -e\n${snippet}\necho "$CHEQUE_HOME"`], { cwd: repo, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, CLONES: clones, FAKE_VERSION: PACKAGE_VERSION, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split('\n').pop();
+  const pinned = run({});
+  assert.equal(pinned, join(home, '.cache/cheque', `v${PACKAGE_VERSION}`));
+  const custom = run({ CHEQUE_REF: 'release/next' });
+  assert.match(custom, new RegExp(`/v${PACKAGE_VERSION.replaceAll('.', '\\.')}-ref-[0-9a-f]{12}$`), 'CHEQUE_REF never fills the pinned cache');
+  assert.deepEqual(readFileSync(clones, 'utf8').trim().split('\n'), [`v${PACKAGE_VERSION}`, 'release/next']);
+  assert.throws(() => run({ CHEQUE_REF: 'release/old', FAKE_VERSION: '0.0.1' }), /is not available/, 'CHEQUE_REF still has to be the pinned version');
 });
 
 test('generated README names a command the helper accepts', () => {
