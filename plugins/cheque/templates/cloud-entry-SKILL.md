@@ -18,7 +18,7 @@ over to its entry point.
    # counts only if it is cheque {{version}}: an attached repository may be on
    # another branch. An entry pinned to a custom ref looks only in that ref's
    # own cache, since another checkout of the same version may be another ref.
-   ok() { [ -n "$1" ] && [ -f "$1/plugins/cheque/skills/deliver/SKILL.md" ] && grep -qs '"version": "{{version}}"' "$1/plugins/cheque/.claude-plugin/plugin.json"; }
+   ok() { [ -n "$1" ] && [ -f "$1/plugins/cheque/skills/deliver/SKILL.md" ] && [ "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$1/plugins/cheque/.claude-plugin/plugin.json" 2>/dev/null)" = '{{version}}' ]; }
    for d in {{candidates}}; do
      ok "$d" && break
      d=
