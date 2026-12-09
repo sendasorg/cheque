@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { install, uninstall, installStatus, PACKAGE_VERSION } from '../plugins/cheque/lib/install.mjs';
 import { git, tempDir, tempRepo, write } from './helpers.mjs';
@@ -161,6 +161,7 @@ test('cloud entry replaces a stale cache instead of failing the clone', () => {
   const home = join(parent, 'home');
   const cache = join(home, '.cache/cheque', `v${PACKAGE_VERSION}`);
   write(cache, 'plugins/cheque/.claude-plugin/plugin.json', '{\n  "version": "0.0.1"\n}\n');
+  write(cache, 'notes.txt', 'local edit\n');
   // A git whose clone refuses a non-empty destination, as git does, and
   // otherwise writes a checkout of the pinned version.
   const bin = join(parent, 'bin');
@@ -180,6 +181,10 @@ exec ${realGit} "$@"
   const out = execFileSync('bash', ['-c', `${snippet}\necho "$CHEQUE_HOME"`], { cwd: repo, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home }, encoding: 'utf8' });
   assert.equal(out.trim().split('\n').pop(), cache);
   assert.match(read(cache, 'plugins/cheque/.claude-plugin/plugin.json'), new RegExp(`"version": "${PACKAGE_VERSION.replaceAll('.', '\\.')}"`));
+  const kept = readdirSync(join(home, '.cache/cheque')).filter((n) => n.startsWith(`v${PACKAGE_VERSION}.old.`));
+  assert.equal(kept.length, 1, 'the stale cache is moved aside, not deleted');
+  assert.equal(read(join(home, '.cache/cheque', kept[0]), 'notes.txt'), 'local edit\n');
+  assert.ok(!readdirSync(join(home, '.cache/cheque')).some((n) => n.includes('.new.')), 'no temporary clone is left behind');
 });
 
 test('cloud entry setup fails when the pinned version is not available', () => {

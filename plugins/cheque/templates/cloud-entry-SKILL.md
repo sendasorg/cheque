@@ -24,11 +24,19 @@ over to its entry point.
      d=
    done
    CHEQUE_HOME="${d:-$HOME/.cache/cheque/{{cache}}}"
-   # Here CHEQUE_HOME is the cache unless a checkout passed; a cache that fails
-   # the check is partial or stale, and git clone refuses a non-empty directory.
+   # Here CHEQUE_HOME is the cache unless a checkout passed. A cache that fails
+   # the check is partial or stale: clone beside it, and only once the clone
+   # passes, move the old cache aside (kept, never deleted) and promote it.
    if ! ok "$CHEQUE_HOME"; then
-     rm -rf "$HOME/.cache/cheque/{{cache}}"
-     git clone --depth 1 --branch '{{ref}}' {{repo_url}} "$HOME/.cache/cheque/{{cache}}"
+     c="$HOME/.cache/cheque/{{cache}}"
+     t="$c.new.$$"
+     mkdir -p "${c%/*}" && rm -rf "$t"
+     if git clone --depth 1 --branch '{{ref}}' {{repo_url}} "$t" && ok "$t"; then
+       if [ -e "$c" ]; then mv "$c" "$c.old.$(date +%s).$$"; fi
+       mv "$t" "$c"
+     else
+       rm -rf "$t"
+     fi
    fi
    ok "$CHEQUE_HOME" || { echo "cheque {{version}} is not available at $CHEQUE_HOME" >&2; false; }
    ```
