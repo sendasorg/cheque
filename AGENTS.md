@@ -30,5 +30,6 @@ Keep them in sync:
 - File technical follow-ups as GitHub issues, not TODOs in code.
 - If the work changes a product decision, note it on the Linear issue. If it
   contradicts the design doc, update the doc or ask; don't drift silently.
-- A repo with no Linear project gets one in Technology once it is past
-  experimenting or bootstrapping. Link it here.
+- A tech-team repo with no Linear project gets one in Technology once it is
+  past experimenting or bootstrapping. Link it here. Repos owned by another
+  team, such as econ, don't get a Technology project.
