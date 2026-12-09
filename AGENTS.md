@@ -6,12 +6,17 @@ is and how to use it are in [README.md](README.md).
 ## Where work lives
 
 Sendas keeps work in four places. Put each thing in its place, and link
-instead of copying.
+instead of copying. The canonical rules are in
+[Product development process](https://app.notion.com/p/36178a9eb78680acba18d98209f7219c) in Notion; this section is the copy for
+agents, and that page wins if they disagree.
 
 - **Product issues** (anything people will notice): Linear, team Technology.
   No project yet: this repo is a pilot.
-- **Technical breakdowns, bugs and follow-ups:** GitHub issues in this repo.
-  When one belongs to a Linear issue, link them both ways.
+- **Technical breakdowns, engineering-only bugs and follow-ups:** GitHub
+  issues in this repo. A bug a user would notice goes in Linear, however it
+  was found. When a GitHub issue belongs to a Linear issue, link them both
+  ways. Agents file GitHub issues freely; in Linear they draft into Triage,
+  and a person accepts.
 - **Design, product and technical** (RFCs, specs): Notion. Link the doc from
   here; don't copy it.
 - **Agent-first docs** (setup, build, test, deploy, the rules that bite): this
